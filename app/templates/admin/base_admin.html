@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-vtemperos.png') }}">
+    <title>{% block title %}Painel Administrativo | VTemperos{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col md:flex-row">
+
+    <!-- Topo Mobile (só aparece em telas pequenas) -->
+    <div class="md:hidden bg-neutral-950 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow">
+        <div class="flex items-center gap-2.5">
+            <img src="{{ url_for('static', filename='img/logo-vtemperos.png') }}" alt="VTemperos" class="h-8 w-auto">
+            <span class="font-bold text-sm">Painel Admin</span>
+        </div>
+        <button id="btn-sidebar-mobile" type="button" class="p-2 rounded-lg bg-neutral-800 text-neutral-200 text-xs font-semibold">
+            Menu
+        </button>
+    </div>
+
+    <!-- Menu Lateral Esquerdo (Sidebar) -->
+    <aside id="sidebar-admin" class="hidden md:flex flex-col w-full md:w-64 bg-neutral-950 text-neutral-300 md:min-h-screen flex-shrink-0 border-r border-neutral-800">
+        <div class="p-6 border-b border-neutral-800 hidden md:flex items-center gap-3">
+            <img src="{{ url_for('static', filename='img/logo-vtemperos.png') }}" alt="VTemperos" class="h-10 w-auto object-contain">
+            <div>
+                <p class="text-white font-bold text-sm leading-tight">VTemperos</p>
+                <p class="text-[11px] text-neutral-500">Gestão &amp; Produção</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 text-sm font-medium">
+            <a href="{{ url_for('admin.dashboard') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl transition {{ 'bg-green-600 text-white shadow' if request.endpoint == 'admin.dashboard' else 'hover:bg-neutral-900 hover:text-white' }}">
+                <span>📊</span>
+                <span>Dashboard &amp; Mapa CRM</span>
+            </a>
+
+            <a href="{{ url_for('admin.catalogo') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl transition {{ 'bg-green-600 text-white shadow' if request.endpoint == 'admin.catalogo' else 'hover:bg-neutral-900 hover:text-white' }}">
+                <span>🌶️</span>
+                <span>Catálogo &amp; Segmentos</span>
+            </a>
+
+            <a href="{{ url_for('admin.site_editor') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl transition {{ 'bg-green-600 text-white shadow' if request.endpoint == 'admin.site_editor' else 'hover:bg-neutral-900 hover:text-white' }}">
+                <span>🎨</span>
+                <span>Editor do Site</span>
+            </a>
+
+            <a href="{{ url_for('admin.financeiro') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl transition {{ 'bg-green-600 text-white shadow' if request.endpoint == 'admin.financeiro' else 'hover:bg-neutral-900 hover:text-white' }}">
+                <span>💰</span>
+                <span>Financeiro &amp; Vendas</span>
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-neutral-800 space-y-2 text-xs">
+            <a href="{{ url_for('publico.index') }}" target="_blank"
+               class="block text-center bg-neutral-900 hover:bg-neutral-800 text-amber-400 font-semibold py-2.5 rounded-xl transition">
+                Abrir Site Público &rarr;
+            </a>
+            <a href="{{ url_for('admin.logout') }}"
+               class="block text-center text-neutral-400 hover:text-red-400 py-2 transition">
+                Sair do Painel
+            </a>
+        </div>
+    </aside>
+
+    <!-- Área Principal de Conteúdo -->
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <div class="max-w-6xl mx-auto space-y-6">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for categoria, msg in messages %}
+                    <div class="text-sm font-semibold px-4 py-3 rounded-xl {{ 'bg-green-100 text-green-800 border border-green-200' if categoria == 'sucesso' else 'bg-red-100 text-red-800 border border-red-200' }}">
+                        {{ msg }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script>
+        const btnSidebar = document.getElementById("btn-sidebar-mobile");
+        const sidebar = document.getElementById("sidebar-admin");
+        if (btnSidebar && sidebar) {
+            btnSidebar.addEventListener("click", () => {
+                sidebar.classList.toggle("hidden");
+                sidebar.classList.toggle("flex");
+            });
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

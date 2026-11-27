@@ -1,0 +1,111 @@
+/* Paleta principal inspirada na identidade da VTemperos */
+:root {
+    --cor-verde-marca: #2e7d32;
+    --cor-laranja-marca: #e67e22;
+    --cor-dourado-marca: #f39c12;
+    --cor-fundo-escuro: #0f0f0f;
+    --curva-elastica: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* Degradê sombreado padrão do Hero */
+.hero-bg {
+    background-image:
+        linear-gradient(to bottom, rgba(10, 10, 10, 0.72), rgba(10, 10, 10, 0.88) 70%, #0a0a0a 100%),
+        url('https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+}
+
+/* Transição da logo na barra superior ao rolar a página */
+.nav-logo-oculta {
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+}
+
+.nav-logo-visivel {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* =========================================================
+   ANIMAÇÕES ESTILO 21ST.DEV (PRODUCT RAIL & SCROLL REVEAL)
+   ========================================================= */
+
+/* Trilho horizontal fluido sem barra de rolagem aparente */
+.carrossel-track {
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+
+.carrossel-track::-webkit-scrollbar {
+    display: none;
+}
+
+/* Transição suave estilo mola nos cards do trilho */
+.card-produto {
+    transition: transform 0.45s var(--curva-elastica),
+                box-shadow 0.45s var(--curva-elastica),
+                opacity 0.35s ease,
+                border-color 0.35s ease;
+}
+
+.card-produto img {
+    transition: transform 0.65s var(--curva-elastica);
+}
+
+/* Efeito Spotlight (apenas em dispositivos com mouse para não travar no celular) */
+@media (hover: hover) {
+    .rail-gallery:hover .item-carrossel-catalogo:not(:hover) .card-produto {
+        opacity: 0.72;
+        transform: scale(0.98);
+    }
+
+    .rail-gallery .item-carrossel-catalogo:hover .card-produto {
+        transform: translateY(-8px) scale(1.015);
+        box-shadow: 0 22px 40px -12px rgba(15, 23, 42, 0.18);
+        border-color: rgba(46, 125, 50, 0.45);
+        opacity: 1;
+    }
+
+    .rail-gallery .item-carrossel-catalogo:hover .card-produto img {
+        transform: scale(1.07);
+    }
+}
+
+/* Animação de entrada suave ao rolar a página (Scroll Reveal) */
+.reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.75s var(--curva-elastica),
+                transform 0.75s var(--curva-elastica);
+    will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Flutuação muito sutil na logo principal do Hero */
+@keyframes flutuarSuave {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+}
+
+.logo-hero-animada {
+    animation: flutuarSuave 5s ease-in-out infinite;
+}
+
+/* Botão ativo no filtro de segmentos */
+.btn-segmento-ativo {
+    background-color: var(--cor-verde-marca) !important;
+    color: #ffffff !important;
+    border-color: var(--cor-verde-marca) !important;
+    box-shadow: 0 6px 16px -4px rgba(46, 125, 50, 0.45);
+}

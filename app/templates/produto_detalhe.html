@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ produto.nome }} | VTemperos{% endblock %}
+{% block meta_description %}{{ produto.descricao_curta }}{% endblock %}
+
+{% block content %}
+<section class="py-12 md:py-20 bg-slate-50">
+    <div class="max-w-5xl mx-auto px-4">
+        <a href="{{ url_for('publico.index') }}#catalogo" class="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700 hover:underline mb-6">
+            &larr; Voltar ao Catálogo
+        </a>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden grid md:grid-cols-2">
+            <!-- Imagem do Produto -->
+            <div class="bg-slate-100 min-h-[320px] flex items-center justify-center relative overflow-hidden">
+                {% if produto.imagem_url %}
+                    {% set img_src = produto.imagem_url if produto.imagem_url.startswith('http') else url_for('static', filename=produto.imagem_url) %}
+                    <img
+                        src="{{ img_src }}"
+                        alt="{{ produto.nome }} - VTemperos"
+                        class="w-full h-full object-cover {{ 'opacity-60 grayscale' if not produto.em_estoque else '' }}">
+                {% else %}
+                    <div class="text-center p-8">
+                        <span class="text-4xl font-extrabold text-slate-300">VTemperos</span>
+                        <p class="text-sm text-slate-400 mt-1">{{ produto.nome }}</p>
+                    </div>
+                {% endif %}
+
+                <div class="absolute top-4 left-4 flex flex-wrap gap-2">
+                    {% if not produto.em_estoque %}
+                        <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow">Sob encomenda</span>
+                    {% endif %}
+                    {% if produto.eh_mais_pedido %}
+                        <span class="bg-green-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow">Mais Vendido</span>
+                    {% endif %}
+                    {% if produto.eh_novidade %}
+                        <span class="bg-amber-500 text-neutral-950 text-xs font-bold px-3 py-1 rounded-full shadow">Novidade</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Informações do Produto -->
+            <div class="p-6 sm:p-10 flex flex-col justify-between gap-6">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-green-700">Especiaria Atacado &amp; Revenda</span>
+                    <h1 class="text-3xl font-extrabold text-slate-900 mt-1">{{ produto.nome }}</h1>
+
+                    <p class="text-slate-600 mt-4 text-sm sm:text-base leading-relaxed">
+                        {{ produto.descricao_completa or produto.descricao_curta }}
+                    </p>
+
+                    <div class="mt-6">
+                        <p class="text-xs font-bold uppercase text-slate-400 mb-2">Embalagens Disponíveis</p>
+                        <div class="flex flex-wrap gap-2">
+                            {% for peso in produto.lista_pesos() %}
+                                <span class="bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-lg">
+                                    {{ peso }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {% if produto.segmentos %}
+                    <div class="mt-6">
+                        <p class="text-xs font-bold uppercase text-slate-400 mb-2">Indicado para</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for seg in produto.segmentos %}
+                                <span class="bg-green-50 text-green-800 text-xs font-semibold px-3 py-1 rounded-full">
+                                    {{ seg.nome }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="flex flex-wrap gap-3 pt-4 border-t border-slate-100">
+                    <button
+                        type="button"
+                        data-adicionar-cotacao
+                        data-produto-nome="{{ produto.nome }}"
+                        data-produto-pesos="{{ produto.pesos_disponiveis }}"
+                        class="flex-1 bg-amber-500 hover:bg-amber-600 text-neutral-950 font-bold text-sm py-3.5 px-4 rounded-xl transition shadow">
+                        + Adicionar à Lista
+                    </button>
+                    <button
+                        type="button"
+                        data-abrir-orcamento
+                        data-produto="{{ produto.nome }}"
+                        class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold text-sm py-3.5 px-4 rounded-xl transition shadow">
+                        Orçar no WhatsApp
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {% if relacionados %}
+        <div class="mt-14">
+            <h2 class="text-xl font-extrabold text-slate-900 mb-5">Outras especiarias que podem interessar</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {% for produto in relacionados %}
+                    {% include 'components/card_produto.html' %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Dashboard & Mapa CRM | VTemperos{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Dashboard &amp; Mapa CRM</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Acompanhe leads, conversões, alertas de recompra e o mapa comercial por região.</p>
+</div>
+
+<!-- 1. CARDS DE KPIs -->
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Total de Leads</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">{{ kpis.total_leads }}</p>
+        <p class="text-xs text-slate-400 mt-1">Taxa de conversão: <strong class="text-green-600">{{ kpis.taxa_conversao }}%</strong></p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-green-700 uppercase">Negócios Fechados</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-green-600 mt-1">{{ kpis.fechados }}</p>
+        <p class="text-xs text-slate-400 mt-1">Em aberto: <strong class="text-amber-600">{{ kpis.abertos }}</strong> &bull; Recusados: <strong class="text-red-600">{{ kpis.recusados }}</strong></p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Faturamento Pago</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">R$ {{ "%.2f"|format(kpis.faturamento_total)|replace('.', ',') }}</p>
+        <p class="text-xs text-slate-400 mt-1"><a href="{{ url_for('admin.financeiro') }}" class="text-green-700 hover:underline">Ver módulo financeiro &rarr;</a></p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Temperos no Catálogo</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">{{ kpis.total_produtos }}</p>
+        <p class="text-xs text-slate-400 mt-1"><a href="{{ url_for('admin.catalogo') }}" class="text-green-700 hover:underline">Gerenciar catálogo &rarr;</a></p>
+    </div>
+</section>
+
+<!-- 2. ALERTAS DE RECOMPRA AUTOMÁTICA -->
+{% if alertas_recompra %}
+<section class="bg-amber-50 rounded-2xl p-5 sm:p-6 shadow-sm border border-amber-200">
+    <div class="flex items-center justify-between gap-3 mb-3">
+        <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-amber-900">🔔 Clientes para Recontatar (Recompra)</h2>
+            <p class="text-xs text-amber-800">Vendas cujo prazo estimado de reposição está vencendo ou já venceu.</p>
+        </div>
+        <span class="bg-amber-500 text-neutral-950 text-xs font-extrabold px-3 py-1 rounded-full">
+            {{ alertas_recompra|length }} alerta(s)
+        </span>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {% for venda in alertas_recompra %}
+        <div class="bg-white rounded-xl p-4 border border-amber-200 flex flex-col justify-between gap-2 text-xs">
+            <div>
+                <p class="font-bold text-slate-900 text-sm">{{ venda.cliente_nome }}</p>
+                <p class="text-slate-600 mt-0.5">Último pedido: {{ venda.descricao }}</p>
+                <p class="text-amber-700 font-semibold mt-1">
+                    Previsão: {{ venda.proxima_recompra.strftime('%d/%m/%Y') }}
+                </p>
+            </div>
+            {% if venda.contato_cliente %}
+                {% set fone_limpo = venda.contato_cliente | replace('(', '') | replace(')', '') | replace('-', '') | replace(' ', '') %}
+                <a
+                    href="https://wa.me/55{{ fone_limpo }}?text=Ol%C3%A1%20{{ venda.cliente_nome | urlencode }}!%20Passando%20para%20ver%20se%20precisa%20repor%20os%20temperos%20da%20VTemperos."
+                    target="_blank" rel="noopener"
+                    class="mt-2 block text-center bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-lg transition">
+                    Chamar no WhatsApp
+                </a>
+            {% else %}
+                <span class="text-[11px] text-slate-400 mt-1">Sem WhatsApp cadastrado nesta venda</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- 3. MAPA COMERCIAL POR REGIÃO (COM FILTRO DE ROTAS) -->
+<section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+        <div>
+            <h2 class="text-lg font-bold text-slate-900">Mapa de Clientes &amp; Roteirização</h2>
+            <p class="text-xs text-slate-500">Filtre por status para planejar entregas (ex: apenas Fechados) ou prospecção por região.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <button type="button" data-filtro-mapa="todos" class="btn-filtro-mapa bg-slate-900 text-white px-3 py-1.5 rounded-full transition">Todos</button>
+            <button type="button" data-filtro-mapa="fechado" class="btn-filtro-mapa bg-slate-100 text-slate-700 hover:bg-green-100 px-3 py-1.5 rounded-full transition">🟢 Fechados</button>
+            <button type="button" data-filtro-mapa="aberto" class="btn-filtro-mapa bg-slate-100 text-slate-700 hover:bg-amber-100 px-3 py-1.5 rounded-full transition">🟡 Em Aberto</button>
+            <button type="button" data-filtro-mapa="recusado" class="btn-filtro-mapa bg-slate-100 text-slate-700 hover:bg-red-100 px-3 py-1.5 rounded-full transition">🔴 Recusados</button>
+        </div>
+    </div>
+
+    <div id="mapa-crm" class="w-full h-80 sm:h-96 rounded-xl border border-slate-200 z-10"></div>
+</section>
+
+<!-- 4. CADASTRAR CLIENTE MANUALMENTE -->
+<section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+    <h2 class="text-lg font-bold text-slate-900 mb-1">Adicionar Cliente Manualmente</h2>
+    <p class="text-xs text-slate-500 mb-4">Registre clientes abordados fora do site (indicação, visita ou telefone) para aparecerem no mapa.</p>
+
+    <form action="{{ url_for('admin.criar_lead_manual') }}" method="POST" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+        <input name="nome" required placeholder="Nome do Contato *" class="border border-slate-300 rounded-lg px-3 py-2">
+        <input name="empresa" required placeholder="Nome da Empresa *" class="border border-slate-300 rounded-lg px-3 py-2">
+        <input name="contato" required placeholder="WhatsApp / Telefone *" class="border border-slate-300 rounded-lg px-3 py-2">
+        <input name="endereco" placeholder="Bairro, Cidade - SP (para o mapa)" class="border border-slate-300 rounded-lg px-3 py-2">
+        <select name="status" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option value="aberto">🟡 Oferta em Aberta</option>
+            <option value="fechado">🟢 Negócio Fechado</option>
+            <option value="recusado">🔴 Recusaram</option>
+        </select>
+        <input name="observacao_interna" placeholder="Anotação interna (opcional)" class="border border-slate-300 rounded-lg px-3 py-2">
+        <button type="submit" class="sm:col-span-2 lg:col-span-3 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg transition">
+            Salvar Cliente no CRM
+        </button>
+    </form>
+</section>
+
+<!-- 5. TABELA CRM DE LEADS -->
+<section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 overflow-x-auto">
+    <h2 class="text-lg font-bold text-slate-900 mb-4">Gestão de Leads &amp; Clientes ({{ leads|length }})</h2>
+
+    <table class="w-full text-left text-xs min-w-[780px]">
+        <thead class="border-b border-slate-200 text-slate-500 uppercase">
+            <tr>
+                <th class="py-2.5 pr-3">Cliente / Empresa</th>
+                <th class="py-2.5 pr-3">Contato</th>
+                <th class="py-2.5 pr-3">Endereço (Mapa)</th>
+                <th class="py-2.5 pr-3">Status &amp; Anotação</th>
+                <th class="py-2.5 text-right">Ações</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for lead in leads %}
+            <tr class="align-top">
+                <td class="py-3 pr-3">
+                    <p class="font-bold text-slate-900">{{ lead.empresa }}</p>
+                    <p class="text-slate-500">{{ lead.nome }}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Interesse: {{ lead.ultimo_interesse or '-' }}</p>
+                </td>
+                <td class="py-3 pr-3 whitespace-nowrap">
+                    <span class="font-medium">{{ lead.contato }}</span>
+                </td>
+                <td class="py-3 pr-3" colspan="2">
+                    <form action="{{ url_for('admin.atualizar_lead', lead_id=lead.id) }}" method="POST" class="grid sm:grid-cols-3 gap-2">
+                        <input
+                            name="endereco"
+                            value="{{ lead.endereco or '' }}"
+                            placeholder="Bairro, Cidade - SP"
+                            class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+
+                        <select name="status" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-semibold">
+                            <option value="aberto" {{ 'selected' if lead.status == 'aberto' else '' }}>🟡 Em Aberto</option>
+                            <option value="fechado" {{ 'selected' if lead.status == 'fechado' else '' }}>🟢 Fechado</option>
+                            <option value="recusado" {{ 'selected' if lead.status == 'recusado' else '' }}>🔴 Recusado</option>
+                        </select>
+
+                        <div class="flex gap-1.5">
+                            <input
+                                name="observacao_interna"
+                                value="{{ lead.observacao_interna or '' }}"
+                                placeholder="Anotação..."
+                                class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+                                Salvar
+                            </button>
+                        </div>
+                    </form>
+                </td>
+                <td class="py-3 text-right">
+                    <form action="{{ url_for('admin.excluir_lead', lead_id=lead.id) }}" method="POST" onsubmit="return confirm('Excluir {{ lead.empresa }}?');">
+                        <button type="submit" class="text-red-600 hover:underline font-semibold">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="py-6 text-center text-slate-500">Nenhum cliente cadastrado ainda.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script id="leads-mapa-data" type="application/json">{{ leads_mapa | tojson | safe }}</script>
+<script>
+    const leadsMapa = JSON.parse(document.getElementById("leads-mapa-data").textContent);
+
+    const mapa = L.map("mapa-crm").setView([-23.6261, -46.7916], 11);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 18,
+    }).addTo(mapa);
+
+    const camadaMarcadores = L.layerGroup().addTo(mapa);
+
+    const coresStatus = {
+        fechado: { fill: "#16a34a", border: "#14532d", label: "Negócio Fechado" },
+        aberto: { fill: "#facc15", border: "#a16207", label: "Oferta em Aberta" },
+        recusado: { fill: "#dc2626", border: "#7f1d1d", label: "Recusaram" },
+    };
+
+    function renderizarPinos(filtroStatus = "todos") {
+        camadaMarcadores.clearLayers();
+        const limites = [];
+
+        leadsMapa.forEach((lead) => {
+            if (filtroStatus !== "todos" && lead.status !== filtroStatus) return;
+
+            const estilo = coresStatus[lead.status] || coresStatus.aberto;
+            const marcador = L.circleMarker([lead.lat, lead.lng], {
+                radius: 9,
+                fillColor: estilo.fill,
+                color: estilo.border,
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.9,
+            }).addTo(camadaMarcadores);
+
+            marcador.bindPopup(`
+                <div style="font-size:12px; line-height:1.4;">
+                    <strong>${lead.empresa}</strong><br>
+                    <span>Contato: ${lead.nome} (${lead.contato})</span><br>
+                    <span>Local: ${lead.endereco}</span><br>
+                    <span>Status: <strong>${estilo.label}</strong></span>
+                </div>
+            `);
+
+            limites.push([lead.lat, lead.lng]);
+        });
+
+        if (limites.length > 0) {
+            mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 14 });
+        }
+    }
+
+    document.querySelectorAll(".btn-filtro-mapa").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".btn-filtro-mapa").forEach((b) => {
+                b.classList.remove("bg-slate-900", "text-white");
+                b.classList.add("bg-slate-100", "text-slate-700");
+            });
+            btn.classList.add("bg-slate-900", "text-white");
+            btn.classList.remove("bg-slate-100", "text-slate-700");
+
+            renderizarPinos(btn.getAttribute("data-filtro-mapa"));
+        });
+    });
+
+    renderizarPinos("todos");
+</script>
+{% endblock %}

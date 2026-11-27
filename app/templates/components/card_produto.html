@@ -1,0 +1,90 @@
+<!-- Card padrão de produto usado no carrossel do catálogo -->
+<article
+    class="card-produto bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between h-full"
+    data-nome="{{ produto.nome | lower }}"
+    data-descricao="{{ produto.descricao_curta | lower }}"
+    data-segmentos="{{ produto.segmentos | map(attribute='slug') | join(',') }}"
+    data-mais-pedido="{{ 'true' if produto.eh_mais_pedido else 'false' }}"
+    data-novidade="{{ 'true' if produto.eh_novidade else 'false' }}">
+
+    <div>
+        <!-- Imagem do tempero -->
+        <div class="relative h-56 bg-slate-100 flex items-center justify-center overflow-hidden">
+            {% if produto.imagem_url %}
+                {% set img_src = produto.imagem_url if produto.imagem_url.startswith('http') else url_for('static', filename=produto.imagem_url) %}
+                <img
+                    src="{{ img_src }}"
+                    alt="{{ produto.nome }} - VTemperos"
+                    draggable="false"
+                    class="w-full h-full object-cover select-none {{ 'opacity-60 grayscale' if not produto.em_estoque else '' }}">
+            {% else %}
+                <div class="text-center px-4 select-none">
+                    <span class="text-3xl font-extrabold text-slate-300">VTemperos</span>
+                    <p class="text-xs text-slate-400 mt-1">{{ produto.nome }}</p>
+                </div>
+            {% endif %}
+
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                {% if not produto.em_estoque %}
+                    <span class="bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        Sob encomenda
+                    </span>
+                {% endif %}
+                {% if produto.eh_mais_pedido %}
+                    <span class="bg-green-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        Mais Vendido
+                    </span>
+                {% endif %}
+                {% if produto.eh_novidade %}
+                    <span class="bg-amber-500 text-neutral-950 text-xs font-bold px-2.5 py-1 rounded-full shadow">
+                        Novidade
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="p-5">
+            <h3 class="text-lg font-bold text-slate-900 leading-snug">
+                <a href="{{ url_for('publico.produto_detalhe', slug=produto.slug) }}" class="hover:text-green-700 transition">
+                    {{ produto.nome }}
+                </a>
+            </h3>
+
+            <p class="text-sm text-slate-600 mt-2 line-clamp-3">
+                {{ produto.descricao_curta }}
+            </p>
+
+            <!-- Embalagens disponíveis -->
+            <div class="flex flex-wrap gap-1.5 mt-4">
+                {% for peso in produto.lista_pesos() %}
+                    <span class="text-xs font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
+                        {{ peso }}
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="px-5 pb-5 pt-2 flex items-center gap-2">
+        <a
+            href="{{ url_for('publico.produto_detalhe', slug=produto.slug) }}"
+            class="text-center text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-100 px-3 py-2.5 rounded-lg transition">
+            Detalhes
+        </a>
+        <button
+            type="button"
+            data-adicionar-cotacao
+            data-produto-nome="{{ produto.nome }}"
+            data-produto-pesos="{{ produto.pesos_disponiveis }}"
+            class="flex-1 text-center text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-neutral-950 py-2.5 rounded-lg transition">
+            + Lista
+        </button>
+        <button
+            type="button"
+            data-abrir-orcamento
+            data-produto="{{ produto.nome }}"
+            class="flex-1 text-center text-xs sm:text-sm font-semibold bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-lg transition">
+            Orçar
+        </button>
+    </div>
+</article>

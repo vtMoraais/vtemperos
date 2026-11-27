@@ -1,0 +1,71 @@
+<!-- Modal enxuto de mini-cadastro antes de redirecionar para o WhatsApp -->
+<div
+    id="modal-lead-overlay"
+    class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+        <button
+            id="btn-fechar-modal"
+            type="button"
+            aria-label="Fechar janela"
+            class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">
+            &times;
+        </button>
+
+        <h3 class="text-xl font-bold text-slate-900">Chamar no WhatsApp</h3>
+        <p class="text-sm text-slate-500 mt-1">
+            Só 3 dados rápidos para nosso vendedor já te atender com a tabela certa.
+        </p>
+
+        <p id="resumo-produto-modal" class="hidden mt-3 text-xs font-semibold bg-green-50 text-green-800 border border-green-200 px-3 py-2 rounded-lg"></p>
+        <p id="erro-modal-lead" class="hidden mt-3 text-xs font-semibold bg-red-50 text-red-700 border border-red-200 px-3 py-2 rounded-lg"></p>
+
+        <form id="form-lead-whatsapp" class="mt-4 space-y-3">
+            <div>
+                <label for="lead-nome" class="block text-xs font-semibold text-slate-700 mb-1">Seu Nome *</label>
+                <input
+                    id="lead-nome"
+                    type="text"
+                    required
+                    placeholder="Ex: Carlos Silva"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-600">
+            </div>
+
+            <div>
+                <label for="lead-empresa" class="block text-xs font-semibold text-slate-700 mb-1">Empresa / Negócio *</label>
+                <input
+                    id="lead-empresa"
+                    type="text"
+                    required
+                    placeholder="Ex: Pizzaria Bella"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-600">
+            </div>
+
+            <div>
+                <label for="lead-contato" class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp *</label>
+                <input
+                    id="lead-contato"
+                    type="tel"
+                    required
+                    placeholder="(11) 99999-9999"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-600">
+            </div>
+
+            <div>
+                <label for="lead-endereco" class="block text-xs font-semibold text-slate-700 mb-1">Bairro / Cidade <span class="text-slate-400 font-normal">(opcional)</span></label>
+                <input
+                    id="lead-endereco"
+                    type="text"
+                    placeholder="Ex: Centro, Taboão da Serra - SP"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-600">
+            </div>
+
+            <button
+                id="btn-enviar-whatsapp"
+                type="submit"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition shadow mt-2">
+                Ir para o WhatsApp do Vendedor
+            </button>
+        </form>
+    </div>
+</div>

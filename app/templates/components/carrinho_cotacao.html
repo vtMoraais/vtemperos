@@ -1,0 +1,40 @@
+<!-- Botão Flutuante do Carrinho de Cotação -->
+<button
+    id="btn-abrir-carrinho"
+    type="button"
+    class="hidden fixed bottom-5 right-5 z-40 bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-2.5 transition transform hover:scale-105">
+    <span>🛒 Minha Cotação</span>
+    <span id="contador-carrinho" class="bg-amber-400 text-neutral-950 text-xs font-extrabold w-6 h-6 rounded-full flex items-center justify-center">0</span>
+</button>
+
+<!-- Gaveta / Modal do Carrinho de Cotação -->
+<div id="modal-carrinho-overlay" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm justify-end">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+        <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-neutral-950 text-white">
+            <div>
+                <h3 class="font-bold text-lg">Lista de Cotação</h3>
+                <p class="text-xs text-neutral-400">Escolha os pesos e envie tudo junto no WhatsApp</p>
+            </div>
+            <button id="btn-fechar-carrinho" type="button" class="text-neutral-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+        </div>
+
+        <div id="lista-itens-carrinho" class="flex-1 overflow-y-auto p-5 space-y-3 text-sm">
+            <!-- Itens renderizados via JS -->
+        </div>
+
+        <div class="p-5 border-t border-slate-200 bg-slate-50 space-y-2.5">
+            <button
+                id="btn-enviar-lista-whatsapp"
+                type="button"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl transition shadow">
+                Enviar lista completa no WhatsApp
+            </button>
+            <button
+                id="btn-limpar-carrinho"
+                type="button"
+                class="w-full text-xs font-semibold text-slate-500 hover:text-red-600 py-1.5 transition">
+                Limpar lista
+            </button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,442 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Financeiro & Vendas | VTemperos{% endblock %}
+
+{% block content %}
+<div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Financeiro &amp; Vendas</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Controle automatizado de lançamentos com múltiplos itens, cadastro integrado, PDF e planilha oficial.</p>
+</div>
+
+<!-- 1. RESUMO FINANCEIRO -->
+<section class="grid sm:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-green-700 uppercase">Total Recebido (Pago)</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-green-600 mt-1">
+            R$ {{ "%.2f"|format(resumo.recebido)|replace('.', ',') }}
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-amber-700 uppercase">Vendas a Receber</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">
+            R$ {{ "%.2f"|format(resumo.a_receber)|replace('.', ',') }}
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold text-blue-700 uppercase">Cotações / Orçamentos</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">
+            R$ {{ "%.2f"|format(resumo.orcamentos)|replace('.', ',') }}
+        </p>
+    </div>
+</section>
+
+<!-- 2. GERAR PLANILHA FINANCEIRA OFICIAL (EXCEL / CSV) -->
+<section class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-amber-400">📊 Exportar Planilha Financeira Oficial</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Gera arquivo pronto para abrir no Excel com resumo de valores recebidos e a receber.</p>
+        </div>
+
+        <form action="{{ url_for('admin.exportar_financeiro') }}" method="GET" class="flex flex-wrap items-center gap-2.5 text-xs">
+            <select id="select-periodo-planilha" name="periodo" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 font-semibold">
+                <option value="30d">Últimos 30 dias</option>
+                <option value="personalizado">Período personalizado</option>
+            </select>
+
+            <div id="box-datas-personalizadas" class="hidden flex items-center gap-2">
+                <input type="date" name="inicio" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5">
+                <span class="text-slate-400">até</span>
+                <input type="date" name="fim" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5">
+            </div>
+
+            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded-lg transition shadow">
+                Baixar Planilha (.csv)
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- 3. NOVO LANÇAMENTO INTELIGENTE COM MÚLTIPLOS PRODUTOS -->
+<section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+    <h2 class="text-lg font-bold text-slate-900 mb-1">Novo Lançamento / Cotação</h2>
+    <p class="text-xs text-slate-500 mb-4">Adicione quantos produtos quiser na mesma venda ou orçamento e o sistema soma o total automaticamente.</p>
+
+    <form action="{{ url_for('admin.criar_venda') }}" method="POST" class="space-y-4 text-sm">
+        <input type="hidden" id="input-cadastrar-cliente" name="cadastrar_novo_cliente" value="nao">
+        <input type="hidden" id="input-cadastrar-produto" name="cadastrar_novo_produto" value="nao">
+
+        <datalist id="datalist-clientes">
+            {% for c in clientes_json %}
+                <option value="{{ c.empresa }}">{{ c.nome }} — {{ c.contato }}</option>
+            {% endfor %}
+        </datalist>
+
+        <datalist id="datalist-produtos">
+            {% for p in produtos_json %}
+                <option value="{{ p }}"></option>
+            {% endfor %}
+        </datalist>
+
+        <!-- Dados do Cliente -->
+        <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Cliente / Empresa *</label>
+                <input
+                    id="fin-cliente-nome"
+                    name="cliente_nome"
+                    list="datalist-clientes"
+                    required
+                    autocomplete="off"
+                    placeholder="Digite para buscar cliente..."
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp do Cliente</label>
+                <input
+                    id="fin-contato-cliente"
+                    name="contato_cliente"
+                    placeholder="Preenchido automático se já cadastrado"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            </div>
+        </div>
+
+        <!-- Alerta de Cliente Novo -->
+        <div id="alerta-novo-cliente" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-amber-900 font-semibold">
+                ⚠️ Esse cliente não está cadastrado em sua base. Deseja cadastrá-lo no CRM ao salvar?
+            </span>
+            <label class="inline-flex items-center gap-1.5 font-bold text-green-800 cursor-pointer">
+                <input id="check-confirmar-cliente" type="checkbox" class="accent-green-600"> Sim, cadastrar cliente
+            </label>
+        </div>
+
+        <!-- Lista Dinâmica de Produtos da Venda / Orçamento -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase text-slate-700">Produtos do Pedido / Cotação</span>
+                <button
+                    id="btn-adicionar-item-venda"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-sm">
+                    + Adicionar outro produto
+                </button>
+            </div>
+
+            <div id="lista-linhas-produtos" class="space-y-2.5">
+                <!-- Linha Inicial -->
+                <div class="linha-produto-item grid sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-slate-200">
+                    <div class="sm:col-span-6">
+                        <input
+                            name="item_produto[]"
+                            list="datalist-produtos"
+                            required
+                            autocomplete="off"
+                            placeholder="Produto (ex: Páprica Defumada) *"
+                            class="input-item-produto w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <input
+                            name="item_qtd[]"
+                            placeholder="Qtd / Peso (ex: 10kg)"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <input
+                            name="item_subtotal[]"
+                            placeholder="Subtotal R$"
+                            class="input-item-subtotal w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="sm:col-span-1 text-right">
+                        <span class="text-[11px] text-slate-400 font-semibold">Item 1</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerta de Produto Novo -->
+        <div id="alerta-novo-produto" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-amber-900 font-semibold">
+                ⚠️ Há produto(s) novo(s) que não estão no catálogo. Deseja cadastrá-los automaticamente ao salvar?
+            </span>
+            <label class="inline-flex items-center gap-1.5 font-bold text-green-800 cursor-pointer">
+                <input id="check-confirmar-produto" type="checkbox" class="accent-green-600"> Sim, cadastrar produto(s)
+            </label>
+        </div>
+
+        <!-- Fechamento Financeiro -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Valor Total (R$) *</label>
+                <input
+                    id="fin-valor-total"
+                    name="valor"
+                    required
+                    placeholder="Ex: 450,00"
+                    class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold text-slate-900">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
+                <select name="tipo" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                    <option value="venda">Venda Fechada</option>
+                    <option value="orcamento">Cotação / Orçamento</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                <select name="status_pagamento" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold">
+                    <option value="pago">✅ Pago</option>
+                    <option value="pendente">⏳ Pendente</option>
+                    <option value="cancelado">❌ Cancelado</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Alerta de Recompra</label>
+                <select name="dias_recompra" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                    <option value="0">Sem alerta de recompra</option>
+                    <option value="15">🔔 Lembrar em 15 dias</option>
+                    <option value="30">🔔 Lembrar em 30 dias</option>
+                    <option value="45">🔔 Lembrar em 45 dias</option>
+                </select>
+            </div>
+        </div>
+
+        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition shadow">
+            Registrar Lançamento
+        </button>
+    </form>
+</section>
+
+<!-- 4. HISTÓRICO DE LANÇAMENTOS -->
+<section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 overflow-x-auto">
+    <h2 class="text-lg font-bold text-slate-900 mb-4">Histórico Financeiro ({{ registros|length }})</h2>
+
+    <table class="w-full text-left text-xs min-w-[760px]">
+        <thead class="border-b border-slate-200 text-slate-500 uppercase">
+            <tr>
+                <th class="py-2.5 pr-3">Data</th>
+                <th class="py-2.5 pr-3">Cliente</th>
+                <th class="py-2.5 pr-3">Descrição / Produtos</th>
+                <th class="py-2.5 pr-3">Valor</th>
+                <th class="py-2.5 pr-3">Tipo &amp; Status</th>
+                <th class="py-2.5 text-right">Ações</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for r in registros %}
+            <tr>
+                <td class="py-3 pr-3 whitespace-nowrap text-slate-500">
+                    {{ r.criado_em.strftime('%d/%m/%Y') }}
+                    {% if r.proxima_recompra %}
+                        <br><span class="text-[10px] text-amber-700 font-semibold">🔔 {{ r.proxima_recompra.strftime('%d/%m') }}</span>
+                    {% endif %}
+                </td>
+                <td class="py-3 pr-3 font-bold text-slate-900">
+                    {{ r.cliente_nome }}
+                    {% if r.contato_cliente %}<br><span class="font-normal text-slate-400">{{ r.contato_cliente }}</span>{% endif %}
+                </td>
+                <td class="py-3 pr-3 text-slate-600">{{ r.descricao }}</td>
+                <td class="py-3 pr-3 font-bold whitespace-nowrap text-slate-900">R$ {{ "%.2f"|format(r.valor)|replace('.', ',') }}</td>
+                <td class="py-3 pr-3">
+                    <form action="{{ url_for('admin.atualizar_venda', venda_id=r.id) }}" method="POST" class="flex items-center gap-1.5">
+                        <select name="tipo" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+                            <option value="venda" {{ 'selected' if r.tipo == 'venda' else '' }}>Venda</option>
+                            <option value="orcamento" {{ 'selected' if r.tipo == 'orcamento' else '' }}>Orçamento</option>
+                        </select>
+                        <select name="status_pagamento" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white font-semibold">
+                            <option value="pago" {{ 'selected' if r.status_pagamento == 'pago' else '' }}>✅ Pago</option>
+                            <option value="pendente" {{ 'selected' if r.status_pagamento == 'pendente' else '' }}>⏳ Pendente</option>
+                            <option value="cancelado" {{ 'selected' if r.status_pagamento == 'cancelado' else '' }}>❌ Cancelado</option>
+                        </select>
+                        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-2.5 py-1 rounded-lg">OK</button>
+                    </form>
+                </td>
+                <td class="py-3 text-right whitespace-nowrap space-x-2">
+                    <a href="{{ url_for('admin.venda_pdf', venda_id=r.id) }}" target="_blank" class="text-blue-600 hover:underline font-bold">📄 PDF</a>
+                    <form action="{{ url_for('admin.excluir_venda', venda_id=r.id) }}" method="POST" class="inline" onsubmit="return confirm('Remover este lançamento?');">
+                        <button type="submit" class="text-red-600 hover:underline font-semibold">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="py-6 text-center text-slate-500">Nenhum lançamento financeiro registrado ainda.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script id="clientes-base-data" type="application/json">{{ clientes_json | tojson | safe }}</script>
+<script id="produtos-base-data" type="application/json">{{ produtos_json | tojson | safe }}</script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const clientesBase = JSON.parse(document.getElementById("clientes-base-data").textContent);
+        const produtosBase = JSON.parse(document.getElementById("produtos-base-data").textContent);
+
+        // 1. Filtro de período da Planilha Oficial
+        const selectPeriodo = document.getElementById("select-periodo-planilha");
+        const boxDatas = document.getElementById("box-datas-personalizadas");
+        if (selectPeriodo && boxDatas) {
+            selectPeriodo.addEventListener("change", () => {
+                boxDatas.classList.toggle("hidden", selectPeriodo.value !== "personalizado");
+            });
+        }
+
+        // 2. Autocomplete e verificação de Cliente Novo
+        const inputCliente = document.getElementById("fin-cliente-nome");
+        const inputContato = document.getElementById("fin-contato-cliente");
+        const alertaCliente = document.getElementById("alerta-novo-cliente");
+        const checkCliente = document.getElementById("check-confirmar-cliente");
+        const hiddenCliente = document.getElementById("input-cadastrar-cliente");
+
+        if (inputCliente) {
+            const verificarCliente = () => {
+                const digitado = inputCliente.value.trim();
+                if (!digitado) {
+                    alertaCliente.classList.add("hidden");
+                    hiddenCliente.value = "nao";
+                    return;
+                }
+
+                const encontrado = clientesBase.find(
+                    (c) => c.empresa.toLowerCase() === digitado.toLowerCase() || c.nome.toLowerCase() === digitado.toLowerCase()
+                );
+
+                if (encontrado) {
+                    alertaCliente.classList.add("hidden");
+                    hiddenCliente.value = "nao";
+                    if (inputContato && !inputContato.value) {
+                        inputContato.value = encontrado.contato;
+                    }
+                } else {
+                    alertaCliente.classList.remove("hidden");
+                }
+            };
+
+            inputCliente.addEventListener("change", verificarCliente);
+            inputCliente.addEventListener("blur", verificarCliente);
+            checkCliente.addEventListener("change", () => {
+                hiddenCliente.value = checkCliente.checked ? "sim" : "nao";
+            });
+        }
+
+        // 3. Múltiplos Produtos + Soma Automática + Verificação de Produtos Novos
+        const containerLinhas = document.getElementById("lista-linhas-produtos");
+        const btnAddProduto = document.getElementById("btn-adicionar-item-venda");
+        const inputValorTotal = document.getElementById("fin-valor-total");
+        const alertaProduto = document.getElementById("alerta-novo-produto");
+        const checkProduto = document.getElementById("check-confirmar-produto");
+        const hiddenProduto = document.getElementById("input-cadastrar-produto");
+
+        function recalcularTotal() {
+            const subtotais = document.querySelectorAll(".input-item-subtotal");
+            let soma = 0;
+            let temAlgumSubtotal = false;
+
+            subtotais.forEach((inp) => {
+                const val = parseFloat(inp.value.replace(",", ".").trim());
+                if (!isNaN(val) && val > 0) {
+                    soma += val;
+                    temAlgumSubtotal = true;
+                }
+            });
+
+            if (temAlgumSubtotal && inputValorTotal) {
+                inputValorTotal.value = soma.toFixed(2).replace(".", ",");
+            }
+        }
+
+        function verificarProdutosNovos() {
+            const inputsProdutos = document.querySelectorAll(".input-item-produto");
+            let existeNovo = false;
+
+            inputsProdutos.forEach((inp) => {
+                const digitado = inp.value.trim();
+                if (!digitado) return;
+                const encontrado = produtosBase.some((p) => p.toLowerCase() === digitado.toLowerCase());
+                if (!encontrado) existeNovo = true;
+            });
+
+            if (existeNovo) {
+                alertaProduto.classList.remove("hidden");
+            } else {
+                alertaProduto.classList.add("hidden");
+                hiddenProduto.value = "nao";
+            }
+        }
+
+        function vincularEventosLinha(linha) {
+            const inpProd = linha.querySelector(".input-item-produto");
+            const inpSub = linha.querySelector(".input-item-subtotal");
+            const btnRemover = linha.querySelector(".btn-remover-item");
+
+            if (inpProd) {
+                inpProd.addEventListener("change", verificarProdutosNovos);
+                inpProd.addEventListener("blur", verificarProdutosNovos);
+            }
+            if (inpSub) {
+                inpSub.addEventListener("input", recalcularTotal);
+            }
+            if (btnRemover) {
+                btnRemover.addEventListener("click", () => {
+                    linha.remove();
+                    recalcularTotal();
+                    verificarProdutosNovos();
+                });
+            }
+        }
+
+        document.querySelectorAll(".linha-produto-item").forEach(vincularEventosLinha);
+
+        if (checkProduto) {
+            checkProduto.addEventListener("change", () => {
+                hiddenProduto.value = checkProduto.checked ? "sim" : "nao";
+            });
+        }
+
+        if (btnAddProduto && containerLinhas) {
+            btnAddProduto.addEventListener("click", () => {
+                const novaLinha = document.createElement("div");
+                novaLinha.className = "linha-produto-item grid sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-slate-200";
+                novaLinha.innerHTML = `
+                    <div class="sm:col-span-6">
+                        <input
+                            name="item_produto[]"
+                            list="datalist-produtos"
+                            autocomplete="off"
+                            placeholder="Outro produto..."
+                            class="input-item-produto w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <input
+                            name="item_qtd[]"
+                            placeholder="Qtd / Peso"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <input
+                            name="item_subtotal[]"
+                            placeholder="Subtotal R$"
+                            class="input-item-subtotal w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="sm:col-span-1 text-right">
+                        <button type="button" class="btn-remover-item text-xs text-red-600 hover:underline font-bold" title="Remover item">Remover</button>
+                    </div>
+                `;
+                containerLinhas.appendChild(novaLinha);
+                vincularEventosLinha(novaLinha);
+                novaLinha.querySelector(".input-item-produto")?.focus();
+            });
+        }
+    });
+</script>
+{% endblock %}
